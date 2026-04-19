@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>Irregular Verbs Lab | Flip Cards + Memory Game</title>
+  <!-- Font Awesome 6 (free icons) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none; /* better for card flipping, but inputs remain selectable */
+    }
+
+    body {
+      background: linear-gradient(145deg, #1a2a3a 0%, #0f1a24 100%);
+      font-family: 'Segoe UI', Roboto, 'Poppins', system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 2rem 1.5rem;
+    }
+
+    /* main app container */
+    .app-container {
+      max-width: 1400px;
+      width: 100%;
+      background: rgba(255,255,255,0.08);
+      backdrop-filter: blur(1px);
+      border-radius: 2.5rem;
+      box-shadow: 0 25px 45px rgba(0,0,0,0.3), 0 0 0 1px rgba(255,255,255,0.05);
+      overflow: hidden;
+      transition: all 0.2s;
+    }
+
+    /* tab bar */
+    .tab-bar {
+      display: flex;
+      background: #0e1a22;
+      border-bottom: 1px solid #2d4458;
+    }
+    .tab-btn {
+      flex: 1;
+      background: transparent;
+      border: none;
+      padding: 1.2rem 0.5rem;
+      font-size: 1.3rem;
+      font-weight: 600;
+      letter-spacing: 1px;
+      color: #9ab3c7;
+      cursor: pointer;
+      transition: 0.2s;
+      font-family: inherit;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .tab-btn i {
+      font-size: 1.3rem;
+    }
+    .tab-btn.active {
+      background: #1e2f3c;
+      color: #ffd966;
+      border-bottom: 3px solid #ffb347;
+      box-shadow: inset 0 2px 3px rgba(0,0,0,0.2);
+    }
+    .tab-btn:first-child.active {
+      border-radius: 0;
+    }
+    .tab-content {
+      display: none;
+      padding: 2rem 1.8rem;
+      animation: fadeIn 0.25s ease;
+    }
+    .tab-content.active {
+      display: block;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px);}
+      to { opacity: 1; transform: translateY(0);}
+    }
+
+    /* ---------- FLIP CARDS GRID ---------- */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 1.6rem;
+      justify-items: center;
+      align-items: stretch;
+    }
+
+    /* 3D flip container */
+    .flip-card {
+      background-color: transparent;
+      width: 100%;
+      max-width: 260px;
+      height: 280px;
+      perspective: 1200px;
+      cursor: pointer;
+    }
+    .flip-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      text-align: center;
+      transition: transform 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+      transform-style: preserve-3d;
+      border-radius: 1.5rem;
+      box-shadow: 0 12px 22px rgba(0,0,0,0.3);
+    }
+    .flip-card.flipped .flip-inner {
+      transform: rotateY(180deg);
+    }
+    /* front & back */
+    .front, .back {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      border-radius: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 1rem;
+      background: linear-gradient(135deg, #f9f3e2 0%, #fff3e0 100%);
+      box-shadow: inset 0 1px 4px rgba(0,0,0,0.02), 0 4px 12px rgba(0,0,0,0.1);
+    }
+    .front {
+      background: linear-gradient(145deg, #fff7ed, #ffefd6);
+      border: 1px solid #ffdc97;
+      transform: rotateY(0deg);
+    }
+    .back {
+      background: linear-gradient(145deg, #e6f0fa, #d9e6f2);
+      transform: rotateY(180deg);
+      border: 1px solid #bdd4e8;
+      justify-content: space-evenly;
+    }
+    /* text styles */
+    .infinitive-word {
+      font-size: 2rem;
+      font-weight: 800;
+      background: linear-gradient(120deg, #c45c1b, #e67e22);
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+      text-shadow: 0 1px 1px rgba(0,0,0,0.05);
+      margin-bottom: 0.5rem;
+    }
+    .past-word {
+      font-size: 1.7rem;
+      font-weight: 700;
+      color: #2c5282;
+      margin-bottom: 0.5rem;
+      word-break: break-word;
+    }
+    .meaning-text {
+      font-size: 1rem;
+      font-weight: 500;
+      background: #2d3748;
+      display: inline-block;
+      padding: 0.25rem 0.8rem;
+      border-radius: 40px;
+      color: #f7fafc;
+      margin-top: 0.25rem;
+    }
+    .audio-icon {
+      background: rgba(0,0,0,0.1);
+      border: none;
+      border-radius: 60px;
+      width: 40px;
+      height: 40px;
+      font-size: 1.3rem;
+      cursor: pointer;
+      transition: 0.2s;
+      backdrop-filter: blur(4px);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #3b5c7a;
+      margin-top: 12px;
+    }
+    .audio-icon:hover {
+      background: #ffb347;
+      color: white;
+      transform: scale(1.05);
+    }
+    .front .audio-icon {
+      background: #e9cba7;
+      color: #a4520c;
+    }
+    .small-badge {
+      font-size: 0.7rem;
+      margin-top: 8px;
+      opacity: 0.7;
+      font-weight: 500;
+    }
+    /* game panel styles */
+    .game-panel {
+      background: #1e2f3c;
+      border-radius: 2rem;
+      padding: 1.8rem;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.4);
+    }
+    .quiz-card {
+      background: #fffaf2;
+      border-radius: 2rem;
+      padding: 1.5rem;
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+    .quiz-infinitive {
+      font-size: 3rem;
+      font-weight: 800;
+      color: #b45309;
+      margin: 0.5rem 0;
+      letter-spacing: 1px;
+    }
+    .quiz-meaning {
+      background: #e2e8f0;
+      display: inline-block;
+      padding: 0.4rem 1.2rem;
+      border-radius: 40px;
+      font-size: 1.2rem;
+      font-weight: 500;
+      color: #2c3e50;
+      margin-bottom: 1rem;
+    }
+    .input-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+      margin: 1rem 0;
+    }
+    #pastInput {
+      flex: 2;
+      min-width: 180px;
+      padding: 14px 20px;
+      font-size: 1.1rem;
+      border: 2px solid #ddc;
+      border-radius: 60px;
+      background: white;
+      font-family: monospace;
+      font-weight: 500;
+      text-align: center;
+      outline: none;
+      transition: 0.2s;
+    }
+    #pastInput:focus {
+      border-color: #ffaa33;
+      box-shadow: 0 0 0 3px rgba(255,170,51,0.3);
+    }
+    .game-btn {
+      background: #306c48;
+      border: none;
+      padding: 0 20px;
+      border-radius: 50px;
+      font-weight: bold;
+      font-size: 1rem;
+      color: white;
+      cursor: pointer;
+      transition: 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .game-btn.sound {
+      background: #3b6e8f;
+    }
+    .game-btn.sound:hover {
+      background: #2c5a77;
+    }
+    .game-btn.check {
+      background: #e67e22;
+    }
+    .game-btn.next {
+      background: #2c5282;
+    }
+    .game-btn.reset {
+      background: #7f8c8d;
+    }
+    .game-btn:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.05);
+    }
+    .score-board {
+      background: #0f1a1f;
+      padding: 0.8rem;
+      border-radius: 50px;
+      text-align: center;
+      font-weight: bold;
+      font-size: 1.2rem;
+      color: #ffd966;
+      margin-top: 1rem;
+      display: flex;
+      justify-content: center;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+    }
+    .feedback {
+      font-size: 1.1rem;
+      font-weight: 500;
+      margin-top: 1rem;
+      padding: 0.6rem;
+      border-radius: 60px;
+      background: #ecfdf5;
+    }
+    hr {
+      margin: 0.8rem 0;
+      border-color: #cbd5e0;
+    }
+    @media (max-width: 640px) {
+      .tab-content { padding: 1rem; }
+      .infinitive-word { font-size: 1.6rem; }
+      .quiz-infinitive { font-size: 2.2rem; }
+      .flip-card { height: 250px; }
+    }
+    footer {
+      text-align: center;
+      font-size: 0.7rem;
+      color: #6c8ea0;
+      margin-top: 1rem;
+    }
+    button {
+      background: none;
+      border: none;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+<div class="app-container">
+  <div class="tab-bar">
+    <button class="tab-btn active" data-tab="tab1"><i class="fas fa-layer-group"></i> FLIP CARDS</button>
+    <button class="tab-btn" data-tab="tab2"><i class="fas fa-gamepad"></i> MEMORY GAME</button>
+  </div>
+
+  <!-- TAB 1 - FLIP CARDS WITH AUDIO -->
+  <div id="tab1" class="tab-content active">
+    <div style="margin-bottom: 1rem; text-align: center; color:#f0e6c5;">
+      <i class="fas fa-volume-up"></i> Нажми на карточку, чтобы перевернуть. 🔊 Иконка озвучивает английскую форму
+    </div>
+    <div id="flipCardsGrid" class="cards-grid"></div>
+  </div>
+
+  <!-- TAB 2 - MEMORY GAME (запоминание: ввод прошедшей формы) -->
+  <div id="tab2" class="tab-content">
+    <div class="game-panel">
+      <div class="quiz-card">
+        <div style="font-size: 1rem; color:#7f5539;">✍️ Введите форму Past Simple</div>
+        <div class="quiz-infinitive" id="gameInfinitive">---</div>
+        <div><span class="quiz-meaning" id="gameMeaning">значение</span></div>
+        <div style="display: flex; justify-content: center; gap: 15px; margin: 10px 0;">
+          <button id="speakInfinitiveGame" class="game-btn sound"><i class="fas fa-volume-up"></i> Произнести</button>
+        </div>
+        <div class="input-group">
+          <input type="text" id="pastInput" placeholder="Введите past form (например: bought, went, was/were)" autocomplete="off">
+          <button id="checkAnswerBtn" class="game-btn check"><i class="fas fa-check-circle"></i> Проверить</button>
+          <button id="nextVerbBtn" class="game-btn next"><i class="fas fa-forward"></i> Следующий</button>
+        </div>
+        <div>
+          <button id="speakPastGameBtn" class="game-btn sound"><i class="fas fa-ear-listen"></i> Озвучить правильный ответ</button>
+          <button id="resetScoreBtn" class="game-btn reset"><i class="fas fa-undo-alt"></i> Сброс счёта</button>
+        </div>
+        <div id="gameFeedback" class="feedback">✨ Напишите прошедшую форму и нажмите "Проверить"</div>
+        <div class="score-board">
+          <span>✅ Правильно: <strong id="correctCount">0</strong></span>
+          <span>📊 Попыток: <strong id="attemptCount">0</strong></span>
+          <span>📈 Процент: <strong id="percentScore">0</strong>%</span>
+        </div>
+      </div>
+      <footer>💡 Подсказка: для глагола "be" принимаются "was", "were" или "was/were". Для "read" – "read" (произносится red)</footer>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ---------------------------- VERB DATA (32 verbs from document) ---------------------------------
+  const verbsData = [
+    { infinitive: "be", past: "was/were", meaning: "быть" },
+    { infinitive: "bring", past: "brought", meaning: "приносить" },
+    { infinitive: "buy", past: "bought", meaning: "покупать" },
+    { infinitive: "come", past: "came", meaning: "приходить, приезжать" },
+    { infinitive: "do", past: "did", meaning: "делать, выполнять" },
+    { infinitive: "draw", past: "drew", meaning: "рисовать, чертить" },
+    { infinitive: "drink", past: "drank", meaning: "пить" },
+    { infinitive: "eat", past: "ate", meaning: "есть" },
+    { infinitive: "fly", past: "flew", meaning: "летать" },
+    { infinitive: "get", past: "got", meaning: "получать, добираться, становиться" },
+    { infinitive: "give", past: "gave", meaning: "давать" },
+    { infinitive: "go", past: "went", meaning: "ходить, ездить" },
+    { infinitive: "have", past: "had", meaning: "иметь" },
+    { infinitive: "hear", past: "heard", meaning: "слышать" },
+    { infinitive: "leave", past: "left", meaning: "уезжать" },
+    { infinitive: "make", past: "made", meaning: "делать" },
+    { infinitive: "meet", past: "met", meaning: "встретить, познакомиться" },
+    { infinitive: "put", past: "put", meaning: "класть" },
+    { infinitive: "read", past: "read", meaning: "читать" },
+    { infinitive: "ride", past: "rode", meaning: "ездить (верхом)" },
+    { infinitive: "run", past: "ran", meaning: "бегать" },
+    { infinitive: "say", past: "said", meaning: "сказать" },
+    { infinitive: "see", past: "saw", meaning: "видеть" },
+    { infinitive: "sing", past: "sang", meaning: "петь" },
+    { infinitive: "sit", past: "sat", meaning: "сидеть" },
+    { infinitive: "sleep", past: "slept", meaning: "спать" },
+    { infinitive: "swim", past: "swam", meaning: "плавать" },
+    { infinitive: "take", past: "took", meaning: "брать" },
+    { infinitive: "think", past: "thought", meaning: "думать" },
+    { infinitive: "wear", past: "wore", meaning: "носить" },
+    { infinitive: "win", past: "won", meaning: "побеждать" },
+    { infinitive: "write", past: "wrote", meaning: "писать" }
+  ];
+
+  // ---------- SPEECH HELPERS (озвучка английских вариантов) ----------
+  function speakText(text, rate = 0.9) {
+    if (!window.speechSynthesis) {
+      console.warn("SpeechSynthesis not supported");
+      return;
+    }
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'en-US';
+    utterance.rate = rate;
+    utterance.pitch = 1.0;
+    window.speechSynthesis.cancel(); // avoid overlapping
+    window.speechSynthesis.speak(utterance);
+  }
+
+  // special past pronunciation for 'read' (red), and for 'be' we speak 'was were' nicely
+  function speakPastForm(verbObj) {
+    const infinitive = verbObj.infinitive;
+    const pastRaw = verbObj.past;
+    if (infinitive === 'read') {
+      speakText('red'); // explicit past pronunciation for 'read'
+    } else if (infinitive === 'be') {
+      speakText('was were');
+    } else {
+      speakText(pastRaw);
+    }
+  }
+
+  function speakInfinitiveForm(verbObj) {
+    let text = verbObj.infinitive;
+    // read infinitive pronounced 'reed'
+    if (verbObj.infinitive === 'read') {
+      speakText('reed');
+    } else {
+      speakText(text);
+    }
+  }
+
+  // ---------- FLIP CARDS GENERATION (32 карточек с 3D flip и аудио) ----------
+  const cardsGrid = document.getElementById('flipCardsGrid');
+
+  function buildFlipCards() {
+    cardsGrid.innerHTML = '';
+    verbsData.forEach((verb, idx) => {
+      const card = document.createElement('div');
+      card.className = 'flip-card';
+      card.dataset.idx = idx;
+
+      const inner = document.createElement('div');
+      inner.className = 'flip-inner';
+
+      // FRONT SIDE: infinitive + speaker
+      const frontDiv = document.createElement('div');
+      frontDiv.className = 'front';
+      frontDiv.innerHTML = `
+        <div class="infinitive-word">${verb.infinitive}</div>
+        <div class="small-badge">📖 infinitive</div>
+        <button class="audio-icon speak-front" data-infinitive="${verb.infinitive}" data-idx="${idx}"><i class="fas fa-volume-up"></i></button>
+      `;
+
+      // BACK SIDE: past form + meaning + speaker for past
+      const backDiv = document.createElement('div');
+      backDiv.className = 'back';
+      backDiv.innerHTML = `
+        <div class="past-word">${verb.past}</div>
+        <div class="meaning-text">${verb.meaning}</div>
+        <button class="audio-icon speak-back" data-past="${verb.past}" data-infinitive="${verb.infinitive}" data-idx="${idx}"><i class="fas fa-ear-listen"></i> past</button>
+        <div class="small-badge">🔄 past simple</div>
+      `;
+
+      inner.appendChild(frontDiv);
+      inner.appendChild(backDiv);
+      card.appendChild(inner);
+
+      // FLIP on card click (but not when clicking audio button)
+      card.addEventListener('click', (e) => {
+        // avoid flip if clicked on audio button directly
+        if (e.target.closest('.audio-icon')) return;
+        card.classList.toggle('flipped');
+      });
+
+      // attach audio events after appending
+      cardsGrid.appendChild(card);
+    });
+
+    // attach audio listeners globally (event delegation)
+    cardsGrid.addEventListener('click', (e) => {
+      const frontBtn = e.target.closest('.speak-front');
+      if (frontBtn) {
+        e.stopPropagation();
+        const infinitive = frontBtn.dataset.infinitive;
+        const verbObj = verbsData.find(v => v.infinitive === infinitive);
+        if (verbObj) speakInfinitiveForm(verbObj);
+        return;
+      }
+      const backBtn = e.target.closest('.speak-back');
+      if (backBtn) {
+        e.stopPropagation();
+        const infinitiveVal = backBtn.dataset.infinitive;
+        const verbTarget = verbsData.find(v => v.infinitive === infinitiveVal);
+        if (verbTarget) speakPastForm(verbTarget);
+        return;
+      }
+    });
+  }
+
+  // ---------------------------- GAME (MEMORY) LOGIC ----------------------------------
+  let currentVerb = null;
+  let correctAnswers = 0;
+  let totalAttempts = 0;
+  let gameLock = false;  // to avoid double submission
+
+  // DOM elements game
+  const gameInfinitiveSpan = document.getElementById('gameInfinitive');
+  const gameMeaningSpan = document.getElementById('gameMeaning');
+  const pastInput = document.getElementById('pastInput');
+  const checkBtn = document.getElementById('checkAnswerBtn');
+  const nextBtn = document.getElementById('nextVerbBtn');
+  const resetScoreBtn = document.getElementById('resetScoreBtn');
+  const speakInfinitiveGameBtn = document.getElementById('speakInfinitiveGame');
+  const speakPastGameBtn = document.getElementById('speakPastGameBtn');
+  const gameFeedbackDiv = document.getElementById('gameFeedback');
+  const correctCountSpan = document.getElementById('correctCount');
+  const attemptCountSpan = document.getElementById('attemptCount');
+  const percentScoreSpan = document.getElementById('percentScore');
+
+  function updateScoreUI() {
+    correctCountSpan.innerText = correctAnswers;
+    attemptCountSpan.innerText = totalAttempts;
+    let percent = totalAttempts === 0 ? 0 : Math.round((correctAnswers / totalAttempts) * 100);
+    percentScoreSpan.innerText = percent;
+  }
+
+  // normalize user input for past form comparison
+  function isAnswerCorrect(verb, userAnswerRaw) {
+    let userNorm = userAnswerRaw.trim().toLowerCase().replace(/\s+/g, ' ').trim();
+    const correctPast = verb.past.toLowerCase();
+    // Special handling for 'be' (accept was, were, was/were, was were)
+    if (verb.infinitive === 'be') {
+      const variants = ['was', 'were', 'was/were', 'was were'];
+      if (variants.includes(userNorm)) return true;
+      if (userNorm === 'was' || userNorm === 'were') return true;
+      return false;
+    }
+    // For regular comparison: allow removing slashes? but only 'be' has slash
+    // exact match after cleaning (ignore extra spaces)
+    if (userNorm === correctPast) return true;
+    // additionally for read (past "read" but user may type read)
+    if (verb.infinitive === 'read' && userNorm === 'read') return true;
+    // handle edge case "was/were" no other verbs have slash
+    return false;
+  }
+
+  function loadRandomVerb() {
+    const randomIndex = Math.floor(Math.random() * verbsData.length);
+    currentVerb = { ...verbsData[randomIndex] };
+    gameInfinitiveSpan.innerText = currentVerb.infinitive;
+    gameMeaningSpan.innerText = currentVerb.meaning;
+    pastInput.value = '';
+    pastInput.focus();
+    gameFeedbackDiv.innerHTML = '📝 Введите прошедшую форму и проверьте!';
+    gameFeedbackDiv.style.background = '#ecfdf5';
+    gameLock = false;
+  }
+
+  function handleCheck() {
+    if (gameLock) {
+      gameFeedbackDiv.innerHTML = '⏳ Подождите, сначала ответьте на текущий или нажмите "Следующий"';
+      return;
+    }
+    if (!currentVerb) {
+      loadRandomVerb();
+    }
+    const userAnswer = pastInput.value;
+    if (!userAnswer.trim()) {
+      gameFeedbackDiv.innerHTML = '⚠️ Введите форму past simple!';
+      return;
+    }
+    const isCorrect = isAnswerCorrect(currentVerb, userAnswer);
+    totalAttempts++;
+    if (isCorrect) {
+      correctAnswers++;
+      gameFeedbackDiv.innerHTML = `✅ Верно! "${currentVerb.past}" — отлично! +1 балл.`;
+      gameFeedbackDiv.style.background = '#d4edda';
+      gameLock = true;  // block re-check same verb
+      // auto load next after short delay (better UX)
+      setTimeout(() => {
+        loadRandomVerb();
+        updateScoreUI();
+      }, 900);
+    } else {
+      gameFeedbackDiv.innerHTML = `❌ Неправильно. Правильная форма: "${currentVerb.past}" (${currentVerb.meaning}). Попробуйте следующий глагол.`;
+      gameFeedbackDiv.style.background = '#ffe0db';
+      gameLock = false;
+    }
+    updateScoreUI();
+    if (!isCorrect) {
+      // keep same verb, but user can try again or click next
+      // but not auto move
+    } else {
+      // already scheduled loadRandomVerb
+    }
+    // if incorrect but not move, stay on same verb but user might type again
+    // to avoid double increment attempts on same verb multiple times: we block if same verb and already attempted? 
+    // Actually we increase attempts each check. We'll also prevent from spamming check on same verb after error: we keep lock free.
+    // But if user corrects later on same verb they would increase attempts again, that's ok because they learned.
+    // But to avoid abuse: we keep logic, it's a practice game.
+    if (!isCorrect) {
+      // allow retry same verb without auto move
+    }
+  }
+
+  function nextVerb() {
+    if (currentVerb) {
+      // just load new verb without affecting score
+      loadRandomVerb();
+      gameFeedbackDiv.innerHTML = '✨ Новый глагол! Введите past simple.';
+      gameFeedbackDiv.style.background = '#ecfdf5';
+      gameLock = false;
+    } else {
+      loadRandomVerb();
+    }
+  }
+
+  function resetScore() {
+    correctAnswers = 0;
+    totalAttempts = 0;
+    updateScoreUI();
+    gameFeedbackDiv.innerHTML = '🎯 Счёт сброшен. Продолжайте тренировку!';
+    gameFeedbackDiv.style.background = '#fef9e3';
+    if (!currentVerb) loadRandomVerb();
+    else {
+      // refresh same verb but reset feedback
+      gameFeedbackDiv.innerHTML = '📖 Счёт обнулён. Продолжайте!';
+    }
+    gameLock = false;
+  }
+
+  function speakCurrentInfinitive() {
+    if (currentVerb) speakInfinitiveForm(currentVerb);
+    else {
+      // load random first if none
+      if (!currentVerb) loadRandomVerb();
+      speakInfinitiveForm(currentVerb);
+    }
+  }
+
+  function speakCurrentPast() {
+    if (currentVerb) speakPastForm(currentVerb);
+    else {
+      if (!currentVerb) loadRandomVerb();
+      speakPastForm(currentVerb);
+    }
+  }
+
+  // event binding
+  checkBtn.addEventListener('click', handleCheck);
+  nextBtn.addEventListener('click', () => { nextVerb(); });
+  resetScoreBtn.addEventListener('click', resetScore);
+  speakInfinitiveGameBtn.addEventListener('click', speakCurrentInfinitive);
+  speakPastGameBtn.addEventListener('click', speakCurrentPast);
+  pastInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') handleCheck();
+  });
+
+  // ---------- TAB SWITCHING ----------
+  const tabBtns = document.querySelectorAll('.tab-btn');
+  const contents = {
+    tab1: document.getElementById('tab1'),
+    tab2: document.getElementById('tab2')
+  };
+
+  function switchTab(tabId) {
+    Object.keys(contents).forEach(id => {
+      contents[id].classList.remove('active');
+    });
+    contents[tabId].classList.add('active');
+    tabBtns.forEach(btn => {
+      if (btn.dataset.tab === tabId) btn.classList.add('active');
+      else btn.classList.remove('active');
+    });
+    // small ux: when game tab active, focus input
+    if (tabId === 'tab2' && currentVerb) {
+      setTimeout(() => pastInput.focus(), 100);
+    }
+  }
+
+  tabBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tabId = btn.dataset.tab;
+      if (tabId === 'tab1') switchTab('tab1');
+      else if (tabId === 'tab2') switchTab('tab2');
+    });
+  });
+
+  // Initialize everything
+  buildFlipCards();
+  loadRandomVerb();   // load first verb for game
+  updateScoreUI();
+  // Optional: preload any voice (silent)
+</script>
+</body>
+</html>
